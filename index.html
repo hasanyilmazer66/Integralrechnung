@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ober- und Untersumme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, klar, für den Beamer im Klassenraum
+   IDEA: eine Seite aus dem Matheheft, auf der man Streifen einzeichnet
+   PICTURE: großer Graph auf Kästchenpapier mit Rechtecken, die sich live ändern
+   COLOUR and TYPE: Papierweiß, Füllerblau als Leitfarbe, Grün für unten, Rot für oben; Inter
+   LAYOUT: Graph links groß, Regler und Ergebnisse rechts; schmal: untereinander */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#14181d);--ink:light-dark(#1e2a36,#e8edf2);--mute:light-dark(#5d6b78,#9aa8b5);--grid:light-dark(#dbe4ec,#26313b);--grid2:light-dark(#a9b9c8,#3d4c5a);--blue:light-dark(#1f5fa8,#7fb3ee);--lo:light-dark(#9fe1cb,#1f6b55);--loS:light-dark(#0f6e56,#5dcaa5);--hi:light-dark(#f5c4b3,#7a3420);--hiS:light-dark(#993c1d,#f0997b);--card:light-dark(#ffffff,#1b2128);--line:light-dark(#d5dde5,#2c3742)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,16px)}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.05;margin:0 0 6px;color:var(--blue);text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 14px;max-width:70ch}
+.task{margin:0 0 22px;padding:14px 18px 14px 38px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-width:900px}.task li{margin:4px 0}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;aspect-ratio:1.25/1;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.panel{display:flex;flex-direction:column;gap:18px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.lab{font-size:13px;color:var(--mute);margin:0 0 8px;font-weight:600}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--grid2);background:var(--bg);color:var(--ink);padding:0 12px}
+select{width:100%}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+.nbig{font-size:40px;font-weight:700;line-height:1;color:var(--blue);min-width:2.2ch;text-align:center}
+input[type=range]{width:100%;accent-color:var(--blue);height:44px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.res div{border-radius:8px;padding:10px;background:var(--bg)}
+.res b{display:block;font-size:clamp(22px,2.4vw,30px);line-height:1.1;white-space:nowrap}
+.res small{color:var(--mute);font-size:13px}
+.lo b{color:var(--loS)}.hi b{color:var(--hiS)}
+.exact{margin-top:10px;font-size:15px;color:var(--mute)}
+</style>
+<div class="wrap">
+  <h1>Wie viel Wasser ist in der Wanne?</h1>
+  <p class="sub">Die Fläche unter dem Graphen der Durchflussrate ist die Wassermenge. Mit Rechtecken lässt sie sich von unten und von oben eingrenzen.</p>
+  <ol class="task">
+    <li>Stelle <b>1 Streifen</b> und <b>beide</b> ein. Wie viel Wasser ist mindestens und höchstens in der Wanne? Drücke „Ergebnis eintragen“.</li>
+    <li><b>Vermute zuerst:</b> Was passiert, wenn du mehr Streifen nimmst? Drücke dann immer wieder „× 2“ und trage jedes Ergebnis ein, bis 64 Streifen.</li>
+    <li>Schau dir das Bild und die Tabelle an. Was passiert mit den Lücken, mit der Untersumme, der Obersumme und dem Abstand? Notiere es in deinem Heft.</li>
+    <li>Wie viel Wasser ist <b>genau</b> in der Wanne? Gib unten deine Schätzung ein und prüfe sie.</li>
+  </ol>
+  <div class="main">
+    <div class="fig" id="fig"><svg id="sv" role="img" aria-label="Graph der Durchflussrate mit Rechtecken für Unter- und Obersumme"></svg></div>
+    <div class="panel">
+      <div class="grp">
+        <p class="lab">Situation</p>
+        <select id="fn" aria-label="Situation wählen">
+          <option value="0">Hahn wird aufgedreht: r(t) = t² + 1, 0 bis 4 min</option>
+          <option value="1">Hahn wird zugedreht: r(t) = 16 − t², 0 bis 4 min</option>
+          <option value="2">Buch S. 60 Nr. 16: f(x) = x², 0 bis 3</option>
+        </select>
+      </div>
+      <div class="grp">
+        <p class="lab">Anzahl der Streifen</p>
+        <div class="row">
+          <button id="half" aria-label="Halbieren">÷ 2</button>
+          <span class="nbig" id="nout">1</span>
+          <button id="dbl" aria-label="Verdoppeln">× 2</button>
+        </div>
+        <input type="range" id="n" min="1" max="64" step="1" value="1" aria-label="Anzahl der Streifen">
+      </div>
+      <div class="grp">
+        <p class="lab">Rechtecke zeigen</p>
+        <div class="row seg" id="seg">
+          <button data-m="u" aria-pressed="true">mindestens</button>
+          <button data-m="o" aria-pressed="false">höchstens</button>
+          <button data-m="b" aria-pressed="false">beide</button>
+          <button data-m="n" aria-pressed="false">keine</button>
+        </div>
+      </div>
+      <div class="grp">
+        <div class="res">
+          <div class="lo"><small>Untersumme</small><b id="vu">–</b></div>
+          <div class="hi"><small>Obersumme</small><b id="vo">–</b></div>
+          <div><small>Abstand</small><b id="vd">–</b></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label for="est" style="font-size:14px;color:var(--mute)">Deine Schätzung</label>
+          <input id="est" inputmode="decimal" placeholder="z. B. 24" style="width:110px;font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--grid2);background:var(--bg);color:var(--ink);padding:0 10px">
+          <button id="show">Prüfen</button>
+        </div>
+        <p class="exact" id="err" style="color:#c0392b" hidden></p>
+        <p class="exact" id="ex" hidden></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.log{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+.log h2{font-size:20px;margin:0 0 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}th:first-child,td:first-child{text-align:left}
+.empty{color:var(--mute);padding:14px}
+</style>
+<div class="log">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <h2>Ergebnisse sammeln</h2>
+    <div class="row"><button id="keep">Ergebnis eintragen</button><button id="clr">Tabelle leeren</button></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Streifen</th><th>Untersumme</th><th>Obersumme</th><th>Abstand</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+
+<script>
+{
+const F=[
+ {f:t=>t*t+1,a:0,b:4,ymax:18,xs:'Zeit in min',ys:'r(t) in l/min',u:' l',ex:76/3,exs:'25,33 l'},
+ {f:t=>16-t*t,a:0,b:4,ymax:16,xs:'Zeit in min',ys:'r(t) in l/min',u:' l',ex:128/3,exs:'42,67 l'},
+ {f:t=>t*t,a:0,b:3,ymax:9,xs:'x',ys:'f(x)',u:'',ex:9,exs:'9'}];
+const $=id=>document.getElementById(id);
+const sv=$('sv'),ns=$('n');let mode='u',fi=0,rows=[];
+const fmt=v=>(Math.round(v*100)/100).toLocaleString('de-DE',{maximumFractionDigits:2});
+function sums(){const c=F[fi],n=+ns.value,d=(c.b-c.a)/n;let U=0,O=0,r=[];
+ for(let i=0;i<n;i++){const x0=c.a+i*d,x1=x0+d,y0=c.f(x0),y1=c.f(x1),lo=Math.min(y0,y1),hi=Math.max(y0,y1);U+=d*lo;O+=d*hi;r.push([x0,x1,lo,hi])}
+ return {U,O,r,n}}
+function draw(){
+ const c=F[fi],W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
+ const small=W<520,ml=small?38:54,mr=24,mt=34,mb=small?40:50,pw=W-ml-mr,ph=H-mt-mb;
+ const X=t=>ml+(t-c.a)/(c.b-c.a)*pw,Y=v=>mt+ph-v/c.ymax*ph;
+ const {r}=sums();let s='';
+ const xstep=(c.b-c.a)<=3?0.25:0.25,ystep=c.ymax>10?1:0.5;
+ for(let t=c.a;t<=c.b+1e-9;t+=xstep){const maj=Math.abs(t-Math.round(t))<1e-9;s+=`<line x1="${X(t)}" y1="${mt}" x2="${X(t)}" y2="${mt+ph}" style="stroke:var(${maj?'--grid2':'--grid'})" stroke-width="${maj?1.2:0.8}"/>`}
+ for(let v=0;v<=c.ymax+1e-9;v+=ystep){const maj=Math.abs(v%(c.ymax>10?4:1))<1e-9;s+=`<line x1="${ml}" y1="${Y(v)}" x2="${ml+pw}" y2="${Y(v)}" style="stroke:var(${maj?'--grid2':'--grid'})" stroke-width="${maj?1.2:0.8}"/>`}
+ const showU=mode==='u'||mode==='b',showO=mode==='o'||mode==='b';
+ if(showO)for(const[x0,x1,,hi]of r)s+=`<rect x="${X(x0)}" y="${Y(hi)}" width="${X(x1)-X(x0)}" height="${Y(0)-Y(hi)}" style="fill:var(--hi);stroke:var(--hiS)" fill-opacity="${mode==='b'?0.55:0.8}" stroke-width="1.3"/>`;
+ if(showU)for(const[x0,x1,lo]of r)s+=`<rect x="${X(x0)}" y="${Y(lo)}" width="${X(x1)-X(x0)}" height="${Y(0)-Y(lo)}" style="fill:var(--lo);stroke:var(--loS)" fill-opacity="0.85" stroke-width="1.3"/>`;
+ let p='';for(let k=0;k<=240;k++){const t=c.a+(c.b-c.a)*k/240;p+=(k?'L':'M')+X(t).toFixed(1)+' '+Y(c.f(t)).toFixed(1)}
+ s+=`<path d="${p}" fill="none" style="stroke:var(--blue)" stroke-width="3.5" stroke-linecap="round"/>`;
+ s+=`<line x1="${ml}" y1="${Y(0)}" x2="${ml+pw+12}" y2="${Y(0)}" style="stroke:var(--ink)" stroke-width="1.8"/><line x1="${ml}" y1="${Y(0)}" x2="${ml}" y2="${mt-14}" style="stroke:var(--ink)" stroke-width="1.8"/>`;
+ for(let t=c.a;t<=c.b;t++)s+=`<text x="${X(t)}" y="${Y(0)+20}" text-anchor="middle" font-size="14" style="fill:var(--ink)">${t}</text>`;
+ const yl=c.ymax>10?4:1;for(let v=yl;v<=c.ymax;v+=yl)s+=`<text x="${ml-8}" y="${Y(v)+5}" text-anchor="end" font-size="14" style="fill:var(--ink)">${v}</text>`;
+ s+=`<text x="${ml+pw}" y="${Y(0)+(small?36:42)}" text-anchor="end" font-size="13" style="fill:var(--mute)">${c.xs}</text><text x="${ml+6}" y="${mt-18}" font-size="13" style="fill:var(--mute)">${c.ys}</text>`;
+ sv.innerHTML=s;
+}
+function update(){const c=F[fi],{U,O,n}=sums();$('nout').textContent=n;
+ $('vu').textContent=fmt(U)+c.u;$('vo').textContent=fmt(O)+c.u;$('vd').textContent=fmt(O-U)+c.u;draw()}
+function renderLog(){const c=F[fi];$('tb').innerHTML=rows.length?rows.map(r=>`<tr><td>${r.n}</td><td>${fmt(r.U)}${r.u}</td><td>${fmt(r.O)}${r.u}</td><td>${fmt(r.O-r.U)}${r.u}</td></tr>`).join(''):'<tr><td class="empty" colspan="4">Noch nichts eingetragen. Streifenzahl wählen und „Ergebnis eintragen“ drücken.</td></tr>'}
+ns.addEventListener('input',update);
+$('dbl').addEventListener('click',()=>{ns.value=Math.min(64,ns.value*2);update()});
+$('half').addEventListener('click',()=>{ns.value=Math.max(1,Math.round(ns.value/2));update()});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;for(const x of $('seg').children)x.setAttribute('aria-pressed',x===b);draw()});
+$('fn').addEventListener('change',e=>{fi=+e.target.value;rows=[];renderLog();$('ex').hidden=true;$('est').value='';update()});
+$('show').addEventListener('click',()=>{const c=F[fi],raw=$('est').value.trim().replace(',','.'),v=parseFloat(raw),er=$('err'),e=$('ex');
+ if(raw===''||isNaN(v)){er.textContent='Gib zuerst eine Schätzung ein.';er.hidden=false;return}
+ er.hidden=true;const d=Math.abs(v-c.ex);e.textContent='Genauer Wert: '+c.exs+'. Deine Schätzung lag '+fmt(d)+c.u+' daneben.'+(d<0.5?' Sehr gut!':'');e.hidden=false});
+$('est').addEventListener('input',()=>{$('err').hidden=true});
+$('keep').addEventListener('click',()=>{const c=F[fi],{U,O,n}=sums();if(!rows.some(r=>r.n===n)){rows.push({n,U,O,u:c.u});rows.sort((a,b)=>a.n-b.n)}renderLog()});
+$('clr').addEventListener('click',()=>{rows=[];renderLog()});
+const ro=new ResizeObserver(draw);ro.observe(sv);
+renderLog();update();
+}
+</script>
+</body>
+</html>
